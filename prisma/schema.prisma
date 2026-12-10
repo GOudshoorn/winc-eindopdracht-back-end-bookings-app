@@ -64,7 +64,7 @@ model Property {
   bedroomCount  Int
   bathRoomCount Int
   maxGuestCount Int
-  rating        Int
+  rating        Float // Float: de PUT-test stuurt een rating van 4.5
   reviews       Review[]
   bookings     Booking[]
 

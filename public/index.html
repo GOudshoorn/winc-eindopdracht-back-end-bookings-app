@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bookings API – testpagina</title>
+  <style>
+    :root {
+      --bg: #f6f7f9; --panel: #fff; --line: #e3e6ea; --text: #1d2430; --muted: #6b7380;
+      --accent: #2f6fde; --get: #1f8a4c; --post: #2f6fde; --put: #b7791f; --del: #c53030;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+    header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+    header h1 { font-size: 16px; margin: 0; margin-right: auto; }
+    .layout { display: grid; grid-template-columns: 180px 1fr 420px; gap: 16px; padding: 16px 20px; align-items: start; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+    .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; }
+    nav button { display: block; width: 100%; text-align: left; margin-bottom: 4px; }
+    nav button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+    button:hover { border-color: #b9c0c9; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.danger { color: var(--del); }
+    button.small { padding: 2px 8px; font-size: 12px; }
+    input, textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+    textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .row input { width: 170px; }
+    .status-dot { font-size: 13px; color: var(--muted); }
+    .status-dot.on { color: var(--get); }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+    th { color: var(--muted); font-weight: 600; }
+    td.actions { display: flex; gap: 4px; }
+    .muted { color: var(--muted); }
+    .log { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
+    .log-entry { border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+    .log-head { display: flex; gap: 8px; align-items: center; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+    .method { font-weight: 700; }
+    .m-GET { color: var(--get); } .m-POST { color: var(--post); } .m-PUT { color: var(--put); } .m-DELETE { color: var(--del); }
+    .code { margin-left: auto; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+    .c2 { background: #e3f4ea; color: var(--get); } .c4 { background: #fdf0dc; color: var(--put); } .c5 { background: #fbe3e3; color: var(--del); }
+    pre { margin: 6px 0 0; font-size: 12px; max-height: 180px; overflow: auto; background: var(--bg); padding: 6px; border-radius: 4px; }
+    .stack > * + * { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Bookings API – testpagina</h1>
+    <span id="authStatus" class="status-dot">● Niet ingelogd</span>
+    <input id="username" value="jdoe" placeholder="username" />
+    <input id="password" value="password123" type="password" placeholder="password" />
+    <button id="loginBtn" class="primary">Inloggen</button>
+    <button id="logoutBtn">Uitloggen</button>
+  </header>
+
+  <div class="layout">
+    <nav class="panel" id="nav"><h2>Resources</h2></nav>
+
+    <main class="stack">
+      <section class="panel">
+        <h2 id="listTitle">Lijst</h2>
+        <div class="row" id="filters"></div>
+        <div class="row">
+          <input id="idInput" placeholder="id" style="width: 300px" />
+          <button id="getByIdBtn">Ophalen op id</button>
+        </div>
+        <div class="table-wrap"><table id="table"></table></div>
+      </section>
+
+      <section class="panel">
+        <h2 id="editorTitle">Nieuw item</h2>
+        <p class="muted" id="editorHint">POST, PUT en DELETE werken alleen als je bent ingelogd.</p>
+        <textarea id="editor" spellcheck="false"></textarea>
+        <div class="row" style="margin-top: 10px">
+          <button id="saveBtn" class="primary">Opslaan</button>
+          <button id="newBtn">Leeg voorbeeld</button>
+        </div>
+      </section>
+    </main>
+
+    <aside class="panel">
+      <h2>Requests &amp; responses</h2>
+      <div class="row"><button id="clearLog" class="small">Wissen</button></div>
+      <div class="log" id="log"><p class="muted">Nog geen requests.</p></div>
+    </aside>
+  </div>
+
+  <script>
+    // Per resource: filters, kolommen in de tabel en een voorbeeld-body voor POST
+    const RESOURCES = {
+      users: {
+        filters: ["username", "email"],
+        columns: ["id", "username", "name", "email"],
+        example: { username: "newuser", password: "password123", name: "New User", email: "new@example.com", phoneNumber: "123-456-7890", pictureUrl: "https://example.com/me.jpg" },
+      },
+      hosts: {
+        filters: ["name"],
+        columns: ["id", "username", "name", "email"],
+        example: { username: "newhost", password: "password123", name: "New Host", email: "host@example.com", phoneNumber: "+31612345678", pictureUrl: "https://example.com/host.jpg", aboutMe: "Ik verhuur graag." },
+      },
+      properties: {
+        filters: ["location", "pricePerNight"],
+        columns: ["id", "title", "location", "pricePerNight", "rating"],
+        example: { hostId: "f1234567-89ab-cdef-0123-456789abcdef", title: "Nieuw huisje", description: "Rustig gelegen.", location: "Amsterdam, Netherlands", pricePerNight: 99.5, bedroomCount: 2, bathRoomCount: 1, maxGuestCount: 4, rating: 4 },
+      },
+      bookings: {
+        filters: ["userId"],
+        columns: ["id", "userId", "propertyId", "checkinDate", "bookingStatus"],
+        example: { userId: "a1234567-89ab-cdef-0123-456789abcdef", propertyId: "g9012345-67ef-0123-4567-89abcdef0123", checkinDate: "2027-01-10T15:00:00.000Z", checkoutDate: "2027-01-14T10:00:00.000Z", numberOfGuests: 2, totalPrice: 400, bookingStatus: "confirmed" },
+      },
+      reviews: {
+        filters: [],
+        columns: ["id", "userId", "propertyId", "rating", "comment"],
+        example: { userId: "a1234567-89ab-cdef-0123-456789abcdef", propertyId: "g9012345-67ef-0123-4567-89abcdef0123", rating: 5, comment: "Top verblijf!" },
+      },
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, props = {}, children = []) => {
+      const node = Object.assign(document.createElement(tag), props);
+      node.append(...children);
+      return node;
+    };
+
+    let current = "users";
+    let editingId = null; // null = nieuw item (POST), anders PUT op dit id
+    let token = localStorage.getItem("token");
+
+    // ---------- API-aanroep met logging ----------
+    async function api(method, path, body) {
+      const headers = {};
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const started = performance.now();
+      const res = await fetch(path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch { data = text; }
+
+      addLog(method, path, res.status, Math.round(performance.now() - started), body, data);
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    function addLog(method, path, status, ms, requestBody, responseBody) {
+      const log = $("log");
+      if (log.querySelector("p.muted")) log.innerHTML = "";
+      const codeClass = status < 300 ? "c2" : status < 500 ? "c4" : "c5";
+      const entry = el("div", { className: "log-entry" }, [
+        el("div", { className: "log-head" }, [
+          el("span", { className: `method m-${method}`, textContent: method }),
+          el("span", { textContent: decodeURIComponent(path) }),
+          el("span", { className: `code ${codeClass}`, textContent: status }),
+          el("span", { className: "muted", textContent: `${ms} ms` }),
+        ]),
+      ]);
+      if (requestBody !== undefined) {
+        entry.append(el("div", { className: "muted", textContent: "Request body", style: "margin-top:6px;font-size:12px" }));
+        entry.append(el("pre", { textContent: JSON.stringify(requestBody, null, 2) }));
+      }
+      entry.append(el("pre", { textContent: typeof responseBody === "string" ? responseBody : JSON.stringify(responseBody, null, 2) }));
+      log.prepend(entry);
+    }
+
+    // ---------- Inloggen ----------
+    function renderAuth() {
+      const s = $("authStatus");
+      s.textContent = token ? `● Ingelogd als ${localStorage.getItem("user") ?? "?"}` : "● Niet ingelogd";
+      s.className = token ? "status-dot on" : "status-dot";
+    }
+
+    $("loginBtn").onclick = async () => {
+      const username = $("username").value;
+      const { ok, data } = await api("POST", "/login", { username, password: $("password").value });
+      if (ok) {
+        token = data.token;
+        localStorage.setItem("token", token);
+        localStorage.setItem("user", username);
+      }
+      renderAuth();
+    };
+
+    $("logoutBtn").onclick = () => {
+      token = null;
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      renderAuth();
+    };
+
+    // ---------- Navigatie ----------
+    function renderNav() {
+      const nav = $("nav");
+      nav.querySelectorAll("button").forEach((b) => b.remove());
+      for (const name of Object.keys(RESOURCES)) {
+        nav.append(el("button", { textContent: name, className: name === current ? "active" : "", onclick: () => select(name) }));
+      }
+    }
+
+    function select(name) {
+      current = name;
+      renderNav();
+      renderFilters();
+      startNew();
+      loadList();
+    }
+
+    // ---------- Lijst + filters ----------
+    function renderFilters() {
+      const box = $("filters");
+      box.innerHTML = "";
+      for (const f of RESOURCES[current].filters) {
+        box.append(el("input", { id: `filter-${f}`, placeholder: `?${f}=`, onkeydown: (e) => e.key === "Enter" && loadList() }));
+      }
+      box.append(el("button", { textContent: RESOURCES[current].filters.length ? "Zoeken" : "Vernieuwen", onclick: loadList }));
+    }
+
+    async function loadList() {
+      const params = new URLSearchParams();
+      for (const f of RESOURCES[current].filters) {
+        const value = $(`filter-${f}`).value.trim();
+        if (value) params.set(f, value);
+      }
+      const query = params.toString();
+      $("listTitle").textContent = `GET /${current}`;
+      const { ok, data } = await api("GET", `/${current}${query ? `?${query}` : ""}`);
+      renderTable(ok && Array.isArray(data) ? data : []);
+    }
+
+    function renderTable(items) {
+      const cols = RESOURCES[current].columns;
+      const table = $("table");
+      table.innerHTML = "";
+      table.append(el("tr", {}, [...cols.map((c) => el("th", { textContent: c })), el("th")]));
+
+      if (items.length === 0) {
+        table.append(el("tr", {}, [el("td", { className: "muted", colSpan: cols.length + 1, textContent: "Geen resultaten" })]));
+        return;
+      }
+
+      for (const item of items) {
+        const cells = cols.map((c) => el("td", { textContent: item[c] ?? "", title: String(item[c] ?? "") }));
+        const actions = el("td", { className: "actions" }, [
+          el("button", { className: "small", textContent: "Bewerken", onclick: () => startEdit(item.id) }),
+          el("button", { className: "small danger", textContent: "Verwijderen", onclick: () => remove(item.id) }),
+        ]);
+        table.append(el("tr", {}, [...cells, actions]));
+      }
+    }
+
+    $("getByIdBtn").onclick = async () => {
+      const id = $("idInput").value.trim();
+      if (!id) return;
+      const { ok, data } = await api("GET", `/${current}/${encodeURIComponent(id)}`);
+      renderTable(ok ? [data] : []);
+    };
+
+    // ---------- Editor: aanmaken en bewerken ----------
+    function startNew() {
+      editingId = null;
+      $("editorTitle").textContent = `Nieuw item – POST /${current}`;
+      $("editor").value = JSON.stringify(RESOURCES[current].example, null, 2);
+    }
+
+    async function startEdit(id) {
+      const { ok, data } = await api("GET", `/${current}/${encodeURIComponent(id)}`);
+      if (!ok) return;
+      editingId = id;
+      const { id: _id, ...fields } = data; // id hoort niet in de PUT-body
+      $("editorTitle").textContent = `Bewerken – PUT /${current}/${id}`;
+      $("editor").value = JSON.stringify(fields, null, 2);
+      $("editor").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    $("newBtn").onclick = startNew;
+
+    $("saveBtn").onclick = async () => {
+      let body;
+      try {
+        body = JSON.parse($("editor").value);
+      } catch {
+        alert("De editor bevat geen geldige JSON.");
+        return;
+      }
+      const { ok } = editingId
+        ? await api("PUT", `/${current}/${encodeURIComponent(editingId)}`, body)
+        : await api("POST", `/${current}`, body);
+      if (ok) {
+        startNew();
+        loadList();
+      }
+    };
+
+    async function remove(id) {
+      if (!confirm(`${current}/${id} verwijderen?`)) return;
+      const { ok } = await api("DELETE", `/${current}/${encodeURIComponent(id)}`);
+      if (ok) loadList();
+    }
+
+    $("clearLog").onclick = () => { $("log").innerHTML = '<p class="muted">Nog geen requests.</p>'; };
+
+    renderAuth();
+    select("users");
+  </script>
+</body>
+</html>
