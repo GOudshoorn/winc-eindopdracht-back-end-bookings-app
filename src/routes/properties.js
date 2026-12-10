@@ -4,10 +4,12 @@ import getPropertyById from "../services/properties/getPropertyById.js";
 import createProperty from "../services/properties/createProperty.js";
 import updatePropertyById from "../services/properties/updatePropertyById.js";
 import deletePropertyById from "../services/properties/deletePropertyById.js";
+import getHostById from "../services/hosts/getHostById.js";
 import auth from "../middleware/auth.js";
 import NotFoundError from "../errors/NotFoundError.js";
 import BadRequestError from "../errors/BadRequestError.js";
 import { getCreateData, getUpdateData } from "../utils/validation.js";
+import { ensureExists } from "../utils/relations.js";
 
 const router = Router();
 
@@ -49,6 +51,10 @@ router.get("/", async (req, res, next) => {
 router.post("/", auth, async (req, res, next) => {
   try {
     const data = getCreateData(req.body, PROPERTY_FIELDS);
+
+    // Bestaan de gekoppelde records echt? Anders 400
+    await ensureExists(getHostById, "Host", data.hostId);
+
     const property = await createProperty(data);
     res.status(201).json(property);
   } catch (error) {
@@ -77,6 +83,10 @@ router.put("/:id", auth, async (req, res, next) => {
   try {
     const { id } = req.params;
     const data = getUpdateData(req.body, PROPERTY_FIELDS);
+
+    // Bestaan de gekoppelde records echt? Anders 400
+    await ensureExists(getHostById, "Host", data.hostId);
+
     const property = await updatePropertyById(id, data);
 
     if (!property) {
