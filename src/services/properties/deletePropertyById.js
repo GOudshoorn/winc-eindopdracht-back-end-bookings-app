@@ -8,8 +8,7 @@ const deletePropertyById = async (id) => {
     return null;
   }
 
-  // Bookings en reviews van deze property worden automatisch mee
-  // verwijderd door onDelete: Cascade in schema.prisma.
+  // Bookings en reviews worden ook verwijderd (check prisma schema)
   await prisma.property.delete({ where: { id } });
   return id;
 };

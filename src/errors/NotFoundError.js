@@ -1,6 +1,6 @@
 import HttpError from "./HttpError.js";
 
-// Gooi deze error in een route als een resource niet bestaat → 404.
+// alleen gebruiken als iets NIET bestaat
 class NotFoundError extends HttpError {
   constructor(resourceType, id) {
     super(404, `${resourceType} with id ${id} was not found`);

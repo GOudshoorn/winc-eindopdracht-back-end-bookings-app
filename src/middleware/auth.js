@@ -1,8 +1,8 @@
 import jwt from "jsonwebtoken";
 import UnauthorizedError from "../errors/UnauthorizedError.js";
 
-// Zet deze middleware op elke POST-, PUT- en DELETE-route.
-// Het token mag met of zonder "Bearer " ervoor in de Authorization-header staan.
+// Deze middleware op ELKE post, put, patch of delete route met een token. 
+
 const auth = (req, res, next) => {
   const header = req.headers.authorization;
 

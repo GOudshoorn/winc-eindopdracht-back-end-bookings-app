@@ -7,3 +7,4 @@ const createProperty = async (data) => {
 };
 
 export default createProperty;
+

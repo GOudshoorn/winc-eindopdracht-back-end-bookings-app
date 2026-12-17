@@ -23,8 +23,7 @@ const BOOKING_FIELDS = [
   "totalPrice",
   "bookingStatus",
 ];
-
-// GET /bookings  (optioneel: ?userId=...)
+//De GET request
 router.get("/", async (req, res, next) => {
   try {
     const { userId } = req.query;
@@ -35,12 +34,11 @@ router.get("/", async (req, res, next) => {
   }
 });
 
-// POST /bookings
+//DE Post request
 router.post("/", auth, async (req, res, next) => {
   try {
     const data = getCreateData(req.body, BOOKING_FIELDS);
 
-    // Bestaan de gekoppelde records echt? Anders 400
     await ensureExists(getUserById, "User", data.userId);
     await ensureExists(getPropertyById, "Property", data.propertyId);
 
@@ -51,7 +49,7 @@ router.post("/", auth, async (req, res, next) => {
   }
 });
 
-// GET /bookings/:id
+// GET request
 router.get("/:id", async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -67,13 +65,13 @@ router.get("/:id", async (req, res, next) => {
   }
 });
 
-// PUT /bookings/:id
+// Put request
 router.put("/:id", auth, async (req, res, next) => {
   try {
     const { id } = req.params;
     const data = getUpdateData(req.body, BOOKING_FIELDS);
 
-    // Bestaan de gekoppelde records echt? Anders 400
+  
     await ensureExists(getUserById, "User", data.userId);
     await ensureExists(getPropertyById, "Property", data.propertyId);
 
@@ -89,7 +87,7 @@ router.put("/:id", auth, async (req, res, next) => {
   }
 });
 
-// DELETE /bookings/:id
+// DELETE request
 router.delete("/:id", auth, async (req, res, next) => {
   try {
     const { id } = req.params;

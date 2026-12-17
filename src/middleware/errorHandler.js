@@ -1,32 +1,30 @@
 import { Prisma } from "@prisma/client";
 import HttpError from "../errors/HttpError.js";
 
-// Centrale foutafhandeling: alle routes geven hun error door met next(error).
-// Express herkent error-middleware aan de vier parameters, dus `next` moet
-// in de lijst blijven staan, ook al gebruiken we hem niet.
-// eslint-disable-next-line no-unused-vars
+// De centrale error-handler. BELANGRIJK: Als laatste neerzetten in index.js, na alle routes. Anders worden errors in de routes niet opgevangen.
+
 const errorHandler = (err, req, res, next) => {
-  // Onze eigen errors: NotFoundError, BadRequestError, UnauthorizedError
+  // Hier zet ik de zelfgemaakte errors neer. 
   if (err instanceof HttpError) {
     return res.status(err.statusCode).json({ message: err.message });
   }
 
-  // Body is geen geldige JSON
+  // ongeldige JSON
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({ message: "Request body is not valid JSON" });
   }
 
-  // Verkeerd type in de data, bijvoorbeeld tekst waar een getal hoort
+  // Verkeerd type data 
   if (err instanceof Prisma.PrismaClientValidationError) {
     return res.status(400).json({ message: "Invalid data in request" });
   }
 
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
-    // P2002: unieke waarde bestaat al (bijvoorbeeld een username)
+    // UNieke waarde bestaat al → 400
     if (err.code === "P2002") {
       return res.status(400).json({ message: `${err.meta?.target ?? "Value"} already exists` });
     }
-    // P2025: record bestaat niet (meer)
+    // BEstaat niet meer → 404
     if (err.code === "P2025") {
       return res.status(404).json({ message: "Record was not found" });
     }

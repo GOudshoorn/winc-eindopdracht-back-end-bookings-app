@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import prisma from "../../utils/prisma.js";
 
-// Geeft een JWT-token terug als username en wachtwoord kloppen, anders null.
+// Geeft een JWT-token terug 
 const login = async (username, password) => {
   const user = await prisma.user.findUnique({ where: { username } });
 

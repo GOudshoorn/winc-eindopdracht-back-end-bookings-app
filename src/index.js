@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/node";
 import "dotenv/config";
 import { fileURLToPath } from "node:url";
 import express from "express";
@@ -9,7 +10,6 @@ import bookingsRouter from "./routes/bookings.js";
 import reviewsRouter from "./routes/reviews.js";
 import errorHandler from "./middleware/errorHandler.js";
 
-// Zonder secret kunnen we geen tokens maken of controleren: dan meteen stoppen
 if (!process.env.AUTH_SECRET_KEY) {
   throw new Error("AUTH_SECRET_KEY is missing in .env");
 }
@@ -18,7 +18,8 @@ const app = express();
 
 app.use(express.json());
 
-// Testpagina op http://localhost:3000 (public/index.html)
+// Testpagina draait op localhost
+
 app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
 
 app.use("/users", usersRouter);
@@ -28,7 +29,22 @@ app.use("/properties", propertiesRouter);
 app.use("/bookings", bookingsRouter);
 app.use("/reviews", reviewsRouter);
 
-// Moet ná alle routes staan, anders vangt hij hun errors niet op
+{/*MIJN SENTRY ERROR ROUTE TEST 
+app.get("/debug-sentry", (req, res) => {
+  throw new Error("Sentry Test!");
+});
+
+app.get("/debug-sentry-async", async (req, res, next) => {
+  try {
+    throw new Error("Async Sentry-test");
+  } catch (err) {
+    next(err);
+  }
+});
+*/}
+
+
+Sentry.setupExpressErrorHandler(app);
 app.use(errorHandler);
 
 app.listen(3000, () => {

@@ -8,8 +8,7 @@ const deleteHostById = async (id) => {
     return null;
   }
 
-  // Properties van deze host (en hun bookings en reviews) worden automatisch mee
-  // verwijderd door onDelete: Cascade in schema.prisma.
+  //properties en bookings worden ook verwijderd (check prisma schema)
   await prisma.host.delete({ where: { id } });
   return id;
 };

@@ -8,8 +8,7 @@ const deleteUserById = async (id) => {
     return null;
   }
 
-  // Bookings en reviews van deze user worden automatisch mee
-  // verwijderd door onDelete: Cascade in schema.prisma.
+  // bookings van deze user worden ook verwijderd (check prisma schema)
   await prisma.user.delete({ where: { id } });
   return id;
 };

@@ -1,3 +1,4 @@
+
 import { Router } from "express";
 import getProperties from "../services/properties/getProperties.js";
 import getPropertyById from "../services/properties/getPropertyById.js";

@@ -1,5 +1,5 @@
-// Velden die we teruggeven voor users en hosts: alles behalve het wachtwoord.
-// Gebruik deze als `select` in elke Prisma-query op user of host.
+// Velden die we teruggeven voor users en hosts: alles behalve het wachtwoord
+
 
 export const userPublicFields = {
   id: true,
